@@ -1,0 +1,10 @@
+/bin/
+/.demo/
+/results/
+/.mypy_cache/
+/.pytest_cache/
+/exp/.venv/
+/exp/_logging/
+/exp/_running/
+__pycache__/
+*.pyc
