@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>YatComNet · 分发控制台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="mast wrap">
+      <a class="brand" href="/" aria-label="YatComNet 首页">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>YatComNet<span class="brand-detail">分发控制台</span></span>
+      </a>
+      <nav aria-label="页面">
+        <button type="button" data-page="live" aria-current="page">分发监控</button>
+        <button type="button" data-page="bench">实验对比</button>
+      </nav>
+      <div class="connection"><i id="health-dot"></i><span id="health">连接中</span></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="live">
+      <div class="hero">
+        <div class="hero-art" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span><span id="environment">私有分发网络</span></p>
+          <h1>多源数据分发</h1>
+          <p id="hero-detail">查看任务、在线节点和实际分块传输。</p>
+        </div>
+        <div id="hero-action" hidden><button type="button" id="start" class="action">启动演示 <span aria-hidden="true">↗</span></button><p id="action-note">在当前机器启动 1 个源与 3 个接收端</p></div>
+      </div>
+      <div class="notice" id="notice" role="status" hidden></div>
+      <div class="facts" id="facts"></div>
+      <section class="taskbar" aria-label="当前任务">
+        <label id="task-pick" hidden>当前任务 <select id="task-select" aria-label="当前任务"></select></label>
+        <div id="task-name"><span class="file-icon" aria-hidden="true">▦</span><strong>等待任务</strong></div>
+        <div id="task-meta" class="task-meta"></div>
+      </section>
+      <div class="overview">
+        <section class="panel topology">
+          <header class="panel-head"><div><h2>节点拓扑</h2><p>连线依据接收端上报的来源字节数</p></div><span class="panel-chip" id="topology-state">等待任务</span></header>
+          <div class="network"><canvas id="map" role="img" aria-label="私有 Tracker 与节点的数据传输拓扑"></canvas></div>
+          <div class="legend">
+            <span><i class="dash"></i> Tracker 协调</span><span><i class="line"></i> 已发生传输</span><span><i class="dot"></i> 最近有传输</span>
+          </div>
+        </section>
+        <section class="panel">
+          <header class="panel-head"><div><h2>节点进度</h2><p id="nodes-caption">以已校验的数据量计算</p></div></header>
+          <div id="peer-list" class="peer-list"></div>
+        </section>
+      </div>
+      <div class="detail-grid">
+        <section class="panel"><header class="panel-head"><div><h2>本轮记录</h2><p id="event-caption">等待真实任务启动</p></div></header><div id="events" class="events"></div></section>
+        <section class="panel"><header class="panel-head"><div><h2>文件完整性</h2><p>任务清单中的 SHA-256</p></div><button type="button" id="copy-hash" class="subtle" hidden>复制</button></header><div id="checksum" class="checksum">发布后显示校验摘要</div></section>
+      </div>
+    </section>
+    <section id="bench" hidden>
+      <div class="hero hero-bench">
+        <div class="hero-art" aria-hidden="true"></div>
+        <div class="hero-copy"><h1>分发性能对比</h1><p>按接收端数量和往返延迟查看实验结果。</p></div>
+      </div>
+      <section class="panel compare">
+        <header class="panel-head compare-head"><div><h2>实验条件</h2></div>
+          <div class="controls"><label>接收端<select id="filter-nodes" disabled></select></label><label>往返延迟<select id="filter-rtt" disabled></select></label></div>
+        </header>
+        <div id="charts" class="charts" aria-live="polite"></div>
+        <p class="method">同一条件重复运行时，图表显示每种方案在 CSV 中的首条记录。</p>
+      </section>
+    </section>
+    <footer>YatComNet <span>面向超算互联网的科研数据分发原型</span></footer>
+  </main>
+</body>
+</html>
