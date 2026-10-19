@@ -1,0 +1,41 @@
+[project]
+name = "yatcomnet-exp"
+version = "0.1.0"
+description = "YatComNet distribution experiments"
+authors = [{ name = "Yuhao Gu", email = "yhgu2000@outlook.com" }]
+requires-python = ">=3.14"
+dependencies = [
+    "filelock>=4.2.0",
+    "httpx[socks]>=0.28.1",
+    "matplotlib>=3.11.2",
+    "nanio>=0.1.7",
+    "pandas>=3.0.6",
+    "prefect[email,shell]>=3.8.8",
+    "tabulate>=0.10.0",
+    "typer>=0.27.3",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "mypy>=2.4.0",
+    "pandas-stubs>=3.0.5.260914",
+]
+
+[tool.prefect]
+home = "_running/.prefect"
+api.url = "http://localhost:10000/api"
+server.api.host = "localhost"
+server.api.port = 10000
+server.analytics_enabled = false
+server.ui.show_promotional_content = false
+results.persist_by_default = true
+tasks.default_persist_result = true
+
+[[tool.mypy.overrides]]
+module = "prefect_email.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "prefect_shell.*"
+ignore_missing_imports = true
