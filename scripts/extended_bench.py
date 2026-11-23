@@ -276,7 +276,6 @@ def cases(kind, repeat):
 
 def main():
     import hashlib
-    import libtorrent as lt
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=("compare", "resume", "fault"))
@@ -285,6 +284,12 @@ def main():
     parser.add_argument("--ipfs-bin", required=True, type=Path)
     parser.add_argument("--repeat", default=3, type=int)
     args = parser.parse_args()
+    try:
+        import libtorrent as lt
+    except ModuleNotFoundError as error:
+        if error.name != "libtorrent":
+            raise
+        parser.error("extended experiments require the libtorrent Python bindings")
     args.netem, args.rate_mbit, args.slow_mbit, args.loss_pct = True, 100, 25, .02
     args.piece_size, args.port, args.timeout = 262144, 19443, 90
     args.peers, args.pipeline, args.max_batch = 8, 256, 16

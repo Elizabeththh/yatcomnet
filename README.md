@@ -148,7 +148,7 @@ sudo python3 scripts/benchmark.py --netem --nodes 1,10,50 --rtt-ms 50,100 \
   --modes http,fixed,adaptive --out results/netem
 ```
 
-结果目录中的 `summary.csv` 汇总每轮指标，`trials.jsonl` 保留各接收端的完成时刻和来源字节数。脚本用 SHA-256 校验接收文件。扩展场景和多机实验的参数可分别通过 `python3 scripts/scenarios.py --help`、`python3 scripts/extended_bench.py --help` 和 `python3 scripts/lan_bench.py --help` 查看。
+结果目录中的 `summary.csv` 汇总每轮指标，`trials.jsonl` 保留各接收端的完成时刻和来源字节数。脚本用 SHA-256 校验接收文件。扩展场景和多机实验的参数可分别通过 `python3 scripts/scenarios.py --help`、`python3 scripts/extended_bench.py --help` 和 `python3 scripts/lan_bench.py --help` 查看。`extended_bench.py` 运行时需要 libtorrent 的 Python 绑定和通过 `--ipfs-bin` 指定的 Kubo 二进制。
 
 ### Prefect 编排
 
@@ -156,6 +156,7 @@ sudo python3 scripts/benchmark.py --netem --nodes 1,10,50 --rtt-ms 50,100 \
 
 ```bash
 cd exp
+mkdir -p _running
 uv sync --locked
 uv run --locked --no-sync python -m unittest discover -s tests
 uv run --locked --no-sync python -m _run.yatcomnet --help
@@ -170,7 +171,6 @@ uv run --locked --no-sync python -m _run.yatcomnet deploy
 可先用本机回环实验验证编排流程。保持 Prefect Server 运行，从 `exp/` 执行：
 
 ```bash
-mkdir -p _running
 printf '%s\n' '{"simulate":false,"nodes":[1],"modes":["http","adaptive"],"size_mib":1,"repeat":1}' > _running/smoke.json
 uv run --locked --no-sync python -m _run.yatcomnet netem --debug --params _running/smoke.json
 ```
