@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100c15">
+  <meta name="description" content="YatComNet 面向科研集群的多源数据分发原型。查看 50 端扩展、源端流量、广域网、去重、续传与私网 IPFS 的实测对比。">
+  <meta property="og:title" content="YatComNet · 科研数据协作分发">
+  <meta property="og:description" content="50 端 NetEm 实验中，32 MiB 分发耗时由 140.88 秒缩短到 37.22 秒。">
+  <meta property="og:url" content="https://elizabeththh.github.io/yatcomnet/">
+  <title>YatComNet · 科研数据协作分发</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <script defer src="./assets/experiments.js"></script>
+  <script defer src="./assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>YatCom<span>Net</span></a>
+      <nav aria-label="主导航"><a href="#mechanism">工作机制</a><a href="#results">实测表现</a><a href="#data">实验数据</a></nav>
+      <a class="button button-small button-outline" href="https://github.com/Elizabeththh/yatcomnet">GitHub</a>
+    </div>
+  </header>
+  <main id="main">
+    <section id="top" class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> 面向科研集群的数据分发</p>
+        <h1>一份数据，<br><em>多节点协作分发。</em></h1>
+        <p class="intro">YatComNet 让接收端边下载、边校验、边分享。多个节点共同分担源端出口，面向同一数据集的批量交付。</p>
+        <div class="actions"><a class="button button-primary" href="#results">查看实测表现</a><a class="button button-outline" href="#install">安装与复现</a></div>
+      </div>
+      <figure class="topology">
+        <div class="topology-head"><span>协作分发拓扑</span><span>示意</span></div>
+        <canvas id="network" width="720" height="520" aria-label="源端向多个接收端供块，接收端也将已验证的块互相传输，Tracker 提供发现服务" role="img"></canvas>
+        <figcaption><span><i class="swatch hot"></i>源端供块</span><span><i class="swatch cool"></i>接收端互传</span><span><i class="swatch dashed"></i>节点发现</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="shell summary" aria-label="关键实测数据">
+      <article><b>3.79<small>×</small></b><h2>整轮交付相对 HTTP 提速</h2><p>50 个接收端 · 140.88 → 37.22 s</p></article>
+      <article><b>23.44<small>%</small></b><h2>源端有效载荷占比</h2><p>同一组 50 端实验 · 聚合吞吐 360.62 Mbit/s</p></article>
+      <article><b>90.6<small>%</small></b><h2>增量同步节省流量</h2><p>16 MiB 数据集 · 内容变更比例 10%</p></article>
+    </section>
+
+    <section id="mechanism" class="section shell">
+      <div class="section-head"><p class="eyebrow">核心机制</p><h2>接收端也能供给数据</h2></div>
+      <div class="feature-grid">
+        <article class="feature"><span class="feature-tag">多源协作</span><h3>校验一块，就分享一块</h3><p>私有 Tracker 负责发现持块节点。客户端并行取块，按来源表现调整请求批次；接收端可在整文件完成前供块。</p></article>
+        <article class="feature"><span class="feature-tag">内容寻址</span><h3>重复块从缓存复用</h3><p>以 SHA-256 标识数据块。重启或增量更新时重新检查本地缓存，只请求缺失的块，并校验最终文件。</p></article>
+        <article class="feature"><span class="feature-tag">私网接入</span><h3>成员认证与 IPFS 融合</h3><p>私有 CA 和双向 TLS 控制接入，Kubo 使用独立 Swarm Key。可把数据导入私有 IPFS，以 UnixFS CID 固定和恢复。</p></article>
+      </div>
+    </section>
+
+    <section id="results" class="section results">
+      <div class="shell">
+        <div class="section-head"><p class="eyebrow">实测表现</p><h2>并发上升，源端增量放缓</h2><p>32 MiB · 单机 NetEm · 50 ms RTT · 100 Mbit/s 源端出口 · 每条件 3 轮</p></div>
+        <div class="results-grid">
+          <article class="panel chart-panel">
+            <div class="panel-heading"><div><h3>分发对照</h3><p id="chart-caption">最后一个接收端完成的时间中位数</p></div><span class="chart-unit" id="chart-unit">秒</span></div>
+            <div class="chart-controls">
+              <label>接收端<select id="nodes" aria-label="接收端数量"></select></label>
+              <div class="segmented" role="group" aria-label="分发指标"><button id="time" type="button" aria-pressed="true">完成时间</button><button id="source" type="button" aria-pressed="false">源端占比</button></div>
+            </div>
+            <div id="comparison" class="comparison" aria-live="polite"></div>
+          </article>
+          <aside class="panel findings">
+            <h3>不同条件下的表现</h3>
+            <div><p class="case">源端限速 · 10 端 · 50 Mbit/s</p><p>开启协作后，同栈的源端上传量由 <strong>160 MiB</strong> 降到 <strong>38.75 MiB</strong>。</p></div>
+            <div><p class="case">高出口 · 10 端 · 400 Mbit/s</p><p>私有 BitTorrent 为 <strong>3.48 s</strong>，YatComNet 为 <strong>4.47 s</strong>。</p></div>
+            <div><p class="case">三台物理主机 · 32 MiB</p><p>协作节省源端 <strong>7.5 MiB</strong>。HTTP 为 <strong>0.73 s</strong>，协作为 <strong>1.76 s</strong>。</p></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="data" class="section shell">
+      <div class="section-head"><p class="eyebrow">实验数据</p><h2>按场景查看汇总</h2><p>含规模与基线、网络条件、调度、去重、恢复、私网验证及真机。各表保留原始汇总值和独立实验口径。</p></div>
+      <div class="data-layout">
+        <nav class="data-tabs" id="categories" aria-label="实验分类"></nav>
+        <div class="panel data-panel">
+          <div class="panel-heading data-toolbar"><label>实验数据集<select id="datasets"></select></label><a id="download" class="button button-outline button-small" download>下载 CSV</a></div>
+          <p class="dataset-note" id="dataset-note"></p>
+          <div class="table-scroll" tabindex="0" aria-label="可横向滚动的实验汇总表"><table><caption id="table-caption" class="sr-only"></caption><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+          <div class="table-footer"><span id="table-count" aria-live="polite"></span><div class="actions"><button id="previous" type="button" class="button button-small button-outline">上一页</button><button id="next" type="button" class="button button-small button-outline">下一页</button></div></div>
+        </div>
+      </div>
+      <noscript><p>启用 JavaScript 可切换实验数据集和下载 CSV。</p></noscript>
+    </section>
+
+    <section id="install" class="section shell install">
+      <div class="section-head"><p class="eyebrow">开始使用</p><h2>安装后运行本机分发</h2><p>Linux 与 Go 1.23 或更高版本。实验脚本和 Prefect 流程见仓库 README。</p></div>
+      <div class="panel terminal"><div><span>命令行</span><button id="copy" class="button button-small button-outline" type="button">复制</button></div><pre><code id="commands">go install github.com/Elizabeththh/yatcomnet/cmd/yatcomnet@latest
+yatcomnet dashboard -demo</code></pre><a href="https://github.com/Elizabeththh/yatcomnet#实验">查看实验复现说明</a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell"><a class="brand" href="#top">YatCom<span>Net</span></a><span>2026 年 12 月 3–4 日实验汇总</span><a href="https://github.com/Elizabeththh/yatcomnet">项目仓库</a></div></footer>
+</body>
+</html>
