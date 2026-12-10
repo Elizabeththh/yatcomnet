@@ -4,21 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100c15">
-  <meta name="description" content="YatComNet 面向科研集群的多源数据分发原型。查看 50 端扩展、源端流量、广域网、去重、续传与私网 IPFS 的实测对比。">
+  <meta name="description" content="YatComNet 面向科研集群的多源数据分发原型。查看 64 GiB 单文件三机分发、50 端扩展、源端流量、断点续传及私网 IPFS 的实测结果。">
   <meta property="og:title" content="YatComNet · 科研数据协作分发">
-  <meta property="og:description" content="50 端 NetEm 实验中，32 MiB 分发耗时由 140.88 秒缩短到 37.22 秒。">
+  <meta property="og:description" content="查看 16 GiB 和 64 GiB 单文件三机分发实测，比较 HTTP、仅源端和自适应协作。">
   <meta property="og:url" content="https://elizabeththh.github.io/yatcomnet/">
   <title>YatComNet · 科研数据协作分发</title>
   <link rel="stylesheet" href="./assets/site.css">
   <script defer src="./assets/experiments.js"></script>
-  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/large-experiments.js"></script>
+  <script defer src="./assets/site.js?v=large-files"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="shell masthead">
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>YatCom<span>Net</span></a>
-      <nav aria-label="主导航"><a href="#mechanism">工作机制</a><a href="#results">实测表现</a><a href="#data">实验数据</a></nav>
+      <nav aria-label="主导航"><a href="#mechanism">工作机制</a><a href="#results">实测表现</a><a href="#large-scale">大文件实测</a><a href="#data">实验数据</a></nav>
       <a class="button button-small button-outline" href="https://github.com/Elizabeththh/yatcomnet">GitHub</a>
     </div>
   </header>
@@ -28,7 +29,7 @@
         <p class="eyebrow"><span></span> 面向科研集群的数据分发</p>
         <h1>一份数据，<br><em>多节点协作分发。</em></h1>
         <p class="intro">YatComNet 让接收端边下载、边校验、边分享。多个节点共同分担源端出口，面向同一数据集的批量交付。</p>
-        <div class="actions"><a class="button button-primary" href="#results">查看实测表现</a><a class="button button-outline" href="#install">安装与复现</a></div>
+        <div class="actions"><a class="button button-primary" href="#large-scale">查看大文件实测</a><a class="button button-outline" href="#install">安装与复现</a></div>
       </div>
       <figure class="topology">
         <div class="topology-head"><span>协作分发拓扑</span><span>示意</span></div>
@@ -70,6 +71,42 @@
             <div><p class="case">高出口 · 10 端 · 400 Mbit/s</p><p>私有 BitTorrent 为 <strong>3.48 s</strong>，YatComNet 为 <strong>4.47 s</strong>。</p></div>
             <div><p class="case">三台物理主机 · 32 MiB</p><p>协作节省源端 <strong>7.5 MiB</strong>。HTTP 为 <strong>0.73 s</strong>，协作为 <strong>1.76 s</strong>。</p></div>
           </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="large-scale" class="section shell">
+      <div class="section-head">
+        <h2>16 GiB 与 64 GiB 单文件三机分发</h2>
+        <p>同一台源机向 A100、MI100 各交付一份文件，每种大小和方案重复 3 次。两条源端链路均经 SSH 转发，接收端之间通过同一网段直接互传。</p>
+      </div>
+      <div class="results-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><h3>三种分发方案</h3><p id="large-caption"></p></div><span class="chart-unit" id="large-unit"></span></div>
+          <div class="chart-controls">
+            <label>单文件大小<select id="large-size"><option value="16">16 GiB</option><option value="64" selected>64 GiB</option></select></label>
+            <div class="segmented" role="group" aria-label="大文件分发指标">
+              <button type="button" data-large-metric="time" aria-pressed="true">交付时间</button>
+              <button type="button" data-large-metric="prepared" aria-pressed="false">含源端准备</button>
+              <button type="button" data-large-metric="source" aria-pressed="false">源端占比</button>
+            </div>
+          </div>
+          <div id="large-comparison" class="comparison" aria-live="polite"></div>
+        </article>
+        <aside id="large-findings" class="panel findings">
+          <h3>实测分析</h3>
+          <div><p class="case">规模与完整性</p><p id="large-coverage"></p></div>
+          <div><p class="case">交付时间与源端负担</p><p id="large-peer-analysis"></p></div>
+          <div><p class="case">首次发布</p><p id="large-prepare-analysis"></p></div>
+        </aside>
+      </div>
+      <div class="large-method">
+        <p>每轮三种方案使用同一份确定性随机文件，轮换执行顺序并清空接收缓存。YatComNet 使用 4 MiB 分块。三机交付时间取两端从启动到独立校验文件大小和 SHA-256 的最大值。源端准备包含服务启动及适用的导入、逐块复核，输入文件生成在计时前完成。源端占比按两份已验证文件的有效载荷归一化。64 GiB 第 2 轮的自适应运行随编排中断后完整重跑，记录取通过校验的复跑结果。</p>
+        <p id="large-netem"></p>
+        <div class="actions">
+          <a class="button button-outline button-small" href="./assets/large-data/lan-summary.csv" download>三机汇总 CSV</a>
+          <a class="button button-outline button-small" href="./assets/large-data/lan-trials.jsonl" download>三机逐轮 JSONL</a>
+          <a class="button button-outline button-small" href="./assets/large-data/netem-trials.jsonl" download>NetEm 逐轮 JSONL</a>
         </div>
       </div>
     </section>

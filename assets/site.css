@@ -102,6 +102,8 @@ select { appearance: none; max-width: 100%; min-height: 38px; color: var(--ink);
 .bar[data-mode="adaptive"] { background: linear-gradient(90deg,#e9889a,var(--accent)); }
 .findings > div { border-top: 1px solid var(--border); padding-top: 11px; margin-top: 10px; }
 .findings strong { color: var(--ink); }
+.large-method { display: grid; gap: 12px; margin-top: 18px; color: var(--muted); }
+#large-scale .segmented { flex-wrap: wrap; }
 .data-layout { display: grid; grid-template-columns: minmax(134px, 177px) minmax(0, 1fr); gap: 14px; }
 .data-tabs { display: grid; align-content: start; gap: 5px; }
 .data-tabs button { display: block; min-height: 41px; text-align: start; font-size: .91rem; padding: 7px 11px; }

@@ -1,6 +1,6 @@
 'use strict';
 
-const experiments = YATCOMNET_EXPERIMENTS;
+const experiments = [...YATCOMNET_EXPERIMENTS, ...YATCOMNET_LARGE_EXPERIMENTS];
 const byId = (id) => document.getElementById(id);
 const modeLabels = {
   http: 'HTTP', 'http-range': 'HTTP Range', scp: 'SCP', 'origin-only': '仅源端',
@@ -42,6 +42,12 @@ const labels = {
   check: '检查项', category: '类别', expected: '预期行为', passed: '通过',
   completed_receivers: '完成名次', completion_median_s: '该名次完成中位数 (s)',
   batch_pieces: '每批块数', batch_events: '完成批次数',
+  size_gib: '单文件大小 (GiB)', dataset_seed: '数据种子', sha256: 'SHA-256',
+  source_ready_median_s: '源端准备中位数 (s)', prepared_median_s: '含源端准备中位数 (s)',
+  source_ready_seconds: '源端准备 (s)', prepared_seconds: '含源端准备 (s)',
+  controller_elapsed_seconds: '控制端观测交付时间 (s)', peer_payload_bytes: '接收端互传 (B)',
+  peer_payload_median_gib: '接收端互传中位数 (GiB)', verified_payload_gib: '累计验证交付 (GiB)',
+  source_tx_bytes: '源端网卡发送 (B)',
 };
 
 const element = (tag, text, className) => {
@@ -51,8 +57,26 @@ const element = (tag, text, className) => {
   return node;
 };
 
-const scale = experiments.find(({ id }) => id === 'scale');
-const scaleRows = scale.rows.map((row) => Object.fromEntries(scale.columns.map((key, i) => [key, row[i]])));
+function datasetRecords(id) {
+  const { columns, rows } = experiments.find((dataset) => dataset.id === id);
+  return rows.map((row) => Object.fromEntries(columns.map((key, i) => [key, row[i]])));
+}
+
+function comparisonBars(samples, maxValue, format) {
+  return samples.map(({ mode, value }) => {
+    const bar = element('span', undefined, 'bar');
+    bar.style.width = (100 * value / maxValue) + '%';
+    bar.dataset.mode = mode;
+    const track = element('span', undefined, 'bar-track');
+    track.setAttribute('aria-hidden', 'true');
+    track.append(bar);
+    const line = element('div', undefined, 'bar-row');
+    line.append(element('span', modeLabels[mode]), track, element('strong', format(value)));
+    return line;
+  });
+}
+
+const scaleRows = datasetRecords('scale');
 const nodes = byId('nodes');
 const counts = [...new Set(scaleRows.map((row) => row.nodes))];
 nodes.replaceChildren(...counts.map((count) => new Option(count + ' 端', count)));
@@ -65,22 +89,12 @@ const metricConfig = {
 let metric = 'time';
 function renderComparison() {
   const setting = metricConfig[metric];
-  const rows = scaleRows.filter((row) => row.nodes === nodes.value);
-  const maxValue = metric === 'source' ? 100 : Math.max(...rows.map((row) => Number(row[setting.field])));
+  const samples = scaleRows.filter((row) => row.nodes === nodes.value)
+    .map((row) => ({ mode: row.mode, value: Number(row[setting.field]) }));
+  const maxValue = metric === 'source' ? 100 : Math.max(...samples.map(({ value }) => value));
   byId('chart-unit').textContent = setting.display;
   byId('chart-caption').textContent = setting.caption;
-  byId('comparison').replaceChildren(...rows.map((row) => {
-    const value = Number(row[setting.field]);
-    const bar = element('span', undefined, 'bar');
-    bar.style.width = (100 * value / maxValue) + '%';
-    bar.dataset.mode = row.mode;
-    const track = element('span', undefined, 'bar-track');
-    track.setAttribute('aria-hidden', 'true');
-    track.append(bar);
-    const line = element('div', undefined, 'bar-row');
-    line.append(element('span', modeLabels[row.mode]), track, element('strong', value.toFixed(2) + ' ' + setting.unit));
-    return line;
-  }));
+  byId('comparison').replaceChildren(...comparisonBars(samples, maxValue, (value) => value.toFixed(2) + ' ' + setting.unit));
 }
 nodes.addEventListener('change', renderComparison);
 for (const key of Object.keys(metricConfig)) {
@@ -91,6 +105,53 @@ for (const key of Object.keys(metricConfig)) {
   });
 }
 renderComparison();
+
+const largeRows = datasetRecords('large-lan-summary');
+const largeSize = byId('large-size');
+const largeButtons = [...document.querySelectorAll('[data-large-metric]')];
+const largeMetrics = {
+  time: { field: 'makespan_median_s', unit: '分钟', caption: '最慢接收端交付与独立校验时间的中位数' },
+  prepared: { field: 'prepared_median_s', unit: '分钟', caption: '逐轮将源端准备和交付时间相加，再取中位数' },
+  source: { field: 'source_payload_pct_median', unit: '%', caption: '源端有效载荷占所有已验证交付有效载荷的比例' },
+};
+let largeMetric = 'time';
+function renderLargeComparison() {
+  const setting = largeMetrics[largeMetric];
+  const percent = largeMetric === 'source';
+  const samples = largeRows.filter((row) => row.size_gib === largeSize.value)
+    .map((row) => ({ mode: row.mode, value: Number(row[setting.field]) / (percent ? 1 : 60) }));
+  const axisMax = percent ? 100 : Math.max(...samples.map(({ value }) => value));
+  byId('large-unit').textContent = setting.unit;
+  byId('large-caption').textContent = setting.caption;
+  const format = (value) => value.toFixed(percent ? 2 : 1) + (percent ? '%' : ' min');
+  byId('large-comparison').replaceChildren(...comparisonBars(samples, axisMax, format));
+}
+largeSize.addEventListener('change', renderLargeComparison);
+for (const button of largeButtons) {
+  button.addEventListener('click', () => {
+    largeMetric = button.dataset.largeMetric;
+    for (const choice of largeButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    renderLargeComparison();
+  });
+}
+renderLargeComparison();
+
+const verifiedFiles = largeRows.reduce((total, row) => total + Number(row.verified_receivers), 0);
+const deliveredGib = largeRows.reduce((total, row) => total + Number(row.verified_payload_gib), 0);
+const adaptive16 = largeRows.find((row) => row.size_gib === '16' && row.mode === 'adaptive');
+const http16 = largeRows.find((row) => row.size_gib === '16' && row.mode === 'http');
+const adaptive64 = largeRows.find((row) => row.size_gib === '64' && row.mode === 'adaptive');
+const http64 = largeRows.find((row) => row.size_gib === '64' && row.mode === 'http');
+const origin64 = largeRows.find((row) => row.size_gib === '64' && row.mode === 'origin-only');
+const toMinutes = (seconds) => (Number(seconds) / 60).toFixed(1) + ' 分钟';
+byId('large-coverage').textContent = `${verifiedFiles} 份接收文件均通过 SHA-256 校验，多方案、多轮累计交付 ${deliveredGib.toLocaleString('zh-CN')} GiB（${(deliveredGib / 1024).toFixed(3)} TiB）。最大单文件为 64 GiB。`;
+byId('large-peer-analysis').textContent = `自适应在 16 GiB 和 64 GiB 下的源端占比中位数分别为 ${Number(adaptive16.source_payload_pct_median).toFixed(2)}% 和 ${Number(adaptive64.source_payload_pct_median).toFixed(2)}%。16 GiB 交付中位数为自适应 ${toMinutes(adaptive16.makespan_median_s)}、HTTP ${toMinutes(http16.makespan_median_s)}。64 GiB 则为自适应 ${toMinutes(adaptive64.makespan_median_s)}、HTTP ${toMinutes(http64.makespan_median_s)}、仅源端 ${toMinutes(origin64.makespan_median_s)}。64 GiB 的接收端互传量中位数为 ${Number(adaptive64.peer_payload_median_gib).toFixed(2)} GiB。`;
+byId('large-prepare-analysis').textContent = `64 GiB 自适应的源端准备中位数为 ${toMinutes(adaptive64.source_ready_median_s)}。计入源端准备后，自适应和 HTTP 分别用时 ${toMinutes(adaptive64.prepared_median_s)}和 ${toMinutes(http64.prepared_median_s)}。`;
+
+const netemRows = datasetRecords('large-netem');
+const netemHttp = netemRows.find((row) => row.mode === 'http');
+const netemAdaptive = netemRows.find((row) => row.mode === 'adaptive');
+byId('large-netem').textContent = `另有一组 1 GiB 单机 NetEm 对照。10 个接收端、50 ms RTT、100 Mbit/s 源端出口及 0.02% 单向丢包下，HTTP 和自适应各执行一次，到最慢接收端产出文件分别用时 ${Number(netemHttp.makespan_seconds).toFixed(1)} 秒和 ${Number(netemAdaptive.makespan_seconds).toFixed(1)} 秒。20 份文件随后通过独立 SHA-256 校验。`;
 
 const groupNames = [...new Set(experiments.map((dataset) => dataset.group))];
 const categories = byId('categories');
